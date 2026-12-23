@@ -1,0 +1,1 @@
+# dogrudan-temin-evrak-seti
