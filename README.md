@@ -10,3 +10,7 @@
 
 - **Android (Chrome):** menü (⋮) → Ana ekrana ekle
 - **iPhone (Safari):** Paylaş → Ana Ekrana Ekle
+
+## Windows
+
+[Windows sürümünü indir (ZIP)](https://hakanboyaci22.github.io/dogrudan-temin-evrak-seti/Dogrudan-Temin-Windows.zip), klasöre çıkarın ve EXE'ye çift tıklayın. Dosya dijital imzalı olmadığı için Windows uyarı verebilir.
