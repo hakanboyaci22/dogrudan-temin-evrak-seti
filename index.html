@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#24507a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Evrak Seti">
+<title>Doğrudan Temin Evrak Seti</title>
+<style>
+/* Düzen: üstte sekmeler (Giriş + 8 belge + Yazdır), Giriş sekmesi form, belge sekmeleri A4 önizleme */
+:root{
+  --bg:#f2f3ef; --panel:#ffffff; --ink:#1b2430; --muted:#5d6877; --line:#d5d9d2;
+  --accent:#24507a; --accent-ink:#ffffff; --accent-soft:#e3edf6;
+  --field:#fff8dc; --field-line:#e0cc84; --calc:#eceee9;
+  --ok:#1d7a4b; --ok-soft:#e2f2e9; --warn:#9a5b00; --warn-soft:#fdf0d9; --miss:#c0392b;
+  --ui:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#13171c; --panel:#1b2128; --ink:#e6e9ee; --muted:#9aa5b3; --line:#2d3641;
+    --accent:#8bb9e6; --accent-ink:#0c1a28; --accent-soft:#1f3042;
+    --field:#2b2715; --field-line:#6a5c22; --calc:#232b33;
+    --ok:#6fcf97; --ok-soft:#183324; --warn:#f0b35a; --warn-soft:#38290f; --miss:#ff7a6b;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.4 var(--ui)}
+#app{max-width:1240px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px))}
+header.top{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between;margin-bottom:12px}
+header.top h1{font-size:20px;margin:0;font-weight:650;letter-spacing:.1px}
+header.top .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+button,.btn{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 12px;border-radius:6px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.danger.armed{background:var(--miss);color:#fff;border-color:var(--miss)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.status{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);margin-bottom:12px}
+.status .chip{font-weight:650;padding:2px 10px;border-radius:99px;font-size:13px}
+.status.ok .chip{background:var(--ok-soft);color:var(--ok)}
+.status.bad .chip{background:var(--warn-soft);color:var(--warn)}
+.status ul{margin:0;padding:0 0 0 18px;flex-basis:100%;color:var(--muted);font-size:13px}
+.status li.bad{color:var(--warn)}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+nav.tabs button{white-space:nowrap;border-radius:6px 6px 0 0;border-bottom:none;background:transparent}
+nav.tabs button small{display:block;color:var(--muted);font-size:10.5px;line-height:1.1}
+nav.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+nav.tabs button[aria-selected="true"] small{color:inherit;opacity:.8}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:12px}
+.stepper{display:flex;align-items:flex-start;gap:0;overflow-x:auto;padding:4px 2px 10px;margin-bottom:4px}
+.stepper .st{display:flex;align-items:center;flex:none}
+.stepper .dot{width:28px;height:28px;border-radius:99px;border:2px solid var(--line);background:var(--panel);color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:650;flex:none;cursor:pointer}
+.stepper button.st{background:none;border:none;padding:0;font:inherit;color:inherit;cursor:pointer;flex-direction:column;gap:4px;width:64px}
+.stepper .lbl{font-size:10.5px;color:var(--muted);text-align:center;white-space:nowrap;max-width:68px;overflow:hidden;text-overflow:ellipsis}
+.stepper .line{width:20px;height:2px;background:var(--line);margin-top:13px;flex:none}
+.stepper .st.done .dot{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+.stepper .st.done .line{background:var(--ok)}
+.stepper .st.cur .dot{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.stepper .st.cur .lbl{color:var(--ink);font-weight:650}
+.stepnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 16px}
+.stepnav .hint{flex:1;text-align:center}
+details.guide summary{cursor:pointer;font-weight:650;font-size:15px}
+details.guide summary span{color:var(--muted);font-weight:400;font-size:12.5px;margin-left:6px}
+details.guide ol{margin:10px 0;padding-left:20px;display:grid;gap:6px}
+.note{font-size:12px;color:var(--muted);margin:2px 0 12px;max-width:72ch}
+.chkrow{display:flex;align-items:center;gap:8px;margin:14px 0 2px;font-size:14px;cursor:pointer;user-select:none}
+.chkrow input{width:16px;height:16px;flex:none}
+#pfaBlock{margin-top:10px}
+#pfaBlock h3{margin:0 0 4px;font-size:14px}
+section.card h2{font-size:15px;margin:0 0 10px;font-weight:650}
+section.card h2 span{color:var(--muted);font-weight:400;font-size:12.5px;margin-left:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 16px}
+.grid .wide{grid-column:1/-1}
+label.f{display:flex;flex-direction:column;gap:3px;min-width:0}
+label.f>span{font-size:12.5px;color:var(--muted)}
+label.f>em{font-size:11.5px;color:var(--muted);font-style:normal}
+input[type=text],input[type=date],input[type=number],textarea,select{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--field-line);border-radius:5px;padding:6px 8px;width:100%;min-width:0}
+input.calc,.calcbox{background:var(--calc);border-color:var(--line)}
+input.miss{border-color:var(--miss);box-shadow:0 0 0 1px var(--miss) inset}
+.tablewrap{overflow-x:auto}
+table.ed{border-collapse:collapse;width:100%;min-width:640px}
+table.ed th{font-size:12px;color:var(--muted);font-weight:600;text-align:left;padding:4px 6px}
+table.ed td{padding:3px 4px;vertical-align:middle}
+table.ed td.n{width:30px;color:var(--muted);text-align:center}
+table.ed tr.sum td{font-weight:650;padding-top:8px}
+table.ed td.badge span{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px}
+.tam{background:var(--ok-soft);color:var(--ok)}
+.eksik{background:var(--warn-soft);color:var(--warn)}
+.hint{font-size:12px;color:var(--muted);margin:8px 0 0}
+.rowbtns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.auto{font-size:11.5px;color:var(--muted)}
+.auto button{padding:0 6px;font-size:11.5px;margin-left:6px}
+/* Okul çubuğu */
+#okulBar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:10px 12px;border-radius:8px;background:var(--accent-soft);margin-bottom:12px}
+#okulBar small{display:block;color:var(--muted);font-size:12.5px}
+/* Yazdırma tablosu */
+table.q{border-collapse:collapse;width:100%;max-width:720px}
+table.q th{font-size:12px;color:var(--muted);text-align:left;padding:6px}
+table.q td{padding:6px;border-top:1px solid var(--line)}
+table.q input[type=number]{width:70px}
+/* Önizleme */
+#preview{display:flex;flex-direction:column;align-items:center;gap:16px;padding:8px 0 24px;overflow:hidden}
+.prevbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.prevbar h2{margin:0;font-size:16px}
+#preview .sheet{box-shadow:0 1px 6px rgba(0,0,0,.25);flex:none}
+#printArea{display:none}
+
+/* ===== Telefon düzeni: tablolar kart olur ===== */
+@media screen and (max-width:700px){
+  #app{padding:12px 12px calc(16px + env(safe-area-inset-bottom,0px))}
+  input[type=text],input[type=date],input[type=number],textarea,select{font-size:16px;min-height:42px}
+  button{min-height:42px}
+  .actions{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .status>span:not(.chip),.status li:not(.bad){display:none}
+  .status.ok ul{display:none}
+  section.card{padding:12px}
+  table.ed{min-width:0;display:block}
+  table.ed tbody{display:block}
+  table.ed tr{display:block;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:10px}
+  table.ed tr:first-child{display:none}
+  table.ed td{display:block;width:auto!important;padding:4px 0}
+  table.ed td.n{text-align:left;font-weight:650;color:var(--accent);width:auto}
+  table.ed td:empty{display:none}
+  table.ed td[data-l]:not([data-l=""])::before{content:attr(data-l);display:block;font-size:12.5px;font-weight:400;color:var(--muted);margin-bottom:3px}
+  table.ed tr.sum td:not(.n),table.ed td.badge{display:flex;justify-content:space-between;gap:10px}
+  table.ed [data-del]{width:100%;color:var(--miss)}
+  table.ed [data-del]::after{content:" Kalemi sil"}
+  .stepnav{position:sticky;bottom:0;background:var(--bg);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px));margin-bottom:0}
+}
+
+/* ===== Belge kağıdı (her iki temada beyaz) ===== */
+.sheet{background:#fff;color:#000;font:11pt/1.35 "Times New Roman","Liberation Serif",Times,serif;width:210mm;min-height:297mm;padding:14mm 16mm;page-break-after:always;break-after:page}
+.sheet.land{width:297mm;min-height:210mm;padding:10mm 12mm;page:land}
+.sheet .hdr{text-align:center;font-weight:700;white-space:pre-line;margin:0 0 6mm}
+.sheet p{margin:0 0 3mm;text-align:justify;white-space:pre-line}
+.sheet p.ind{text-indent:12mm}
+.sheet .r{text-align:right}.sheet .c{text-align:center}.sheet .b{font-weight:700}.sheet .u{text-decoration:underline}
+.sheet .mt{margin-top:4mm}.sheet .mt2{margin-top:8mm}.sheet .mb{margin-bottom:4mm}
+.sheet .sigR{width:55mm;margin:2mm 0 4mm auto;text-align:center}
+.sheet .sigR2{margin:2mm 0 4mm auto;text-align:center;width:70mm}
+table.t{border-collapse:collapse;width:100%;table-layout:fixed;font-size:10.5pt}
+table.t th,table.t td{border:1px solid #000;padding:2px 5px;vertical-align:middle;overflow-wrap:anywhere}
+table.t th{font-weight:700;text-align:center}
+table.t td.l{text-align:left}table.t td.c{text-align:center}table.t td.rr{text-align:right}
+table.t.nb td,table.t.nb th{border:none}
+table.t td.tall{height:11mm}
+table.sg{width:100%;border-collapse:collapse;table-layout:fixed}
+table.sg td{text-align:center;vertical-align:top;padding:1mm 2mm}
+.sheet .gap{height:12mm}
+@media print{
+  @page{size:A4;margin:14mm 16mm}
+  @page land{size:A4 landscape;margin:10mm 12mm}
+  html,body{background:#fff}
+  #app{display:none!important}
+  #printArea{display:block}
+  .sheet,.sheet.land{width:auto;min-height:0;padding:0;box-shadow:none}
+  .sheet:last-child{page-break-after:auto;break-after:auto}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div>
+      <h1>Doğrudan Temin Evrak Seti</h1>
+      <div class="sub">4734 sayılı Kanun 22/d. Bilgileri yalnızca Giriş sekmesine yazın, belgeler kendiliğinden dolar. Her kurum için kullanılabilir.</div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="btnPrintAll">Yazdır</button>
+      <button id="btnSave">Dosyaya kaydet</button>
+      <button id="btnLoad">Dosyadan aç</button>
+      <button id="btnSample">Örnek veriyi yükle</button>
+      <button id="btnNew" class="danger">Yeni alım</button>
+      <button id="btnWipe" class="danger">Hepsini sil</button>
+      <input id="fileIn" type="file" accept=".json,application/json" hidden>
+    </div>
+  </header>
+  <div class="status" id="status" role="status"></div>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+
+  <main id="panelGiris">
+    <details class="card guide">
+      <summary>Nasıl kullanılır?</summary>
+      <ol>
+        <li>İlk açılışta kurum ve komisyon bilgilerini bir kez girip "Okulu kaydet"e basın. Sonraki girişlerde bu bilgiler hazır gelir.</li>
+        <li>Belgeler Giriş'teki bilgilerden otomatik dolar, üzerlerine yazmanız gerekmez.</li>
+        <li>Yazdır sekmesinden adetleri ayarlayıp toplu çıktı alın.</li>
+        <li>Yeni işte "Yeni alım"a basın; okul, komisyon ve firma adları kalır. Kalemler, fiyatlar, iş adı, ödenek, tarih ve sayılar temizlenir.</li>
+      </ol>
+      <p class="note">Bilgiler yalnızca bu tarayıcıda/kaydettiğiniz dosyada durur. Metinler genel örnektir; kurumunuzun yazışma düzenine ve güncel mevzuata göre kontrol edin.</p>
+    </details>
+
+    <div id="okulBar"><div><b id="okulBaslik"></b><small id="okulAlt"></small></div><button type="button" id="btnOkul"></button></div>
+
+    <nav class="stepper" id="stepper" role="tablist" aria-label="Bölümler"></nav>
+
+    <section class="card" data-step="0">
+      <h2>Kurum</h2>
+      <div class="grid">
+        <label class="f"><span>Bağlı olunan makam (üst yazı başlığı, isteğe bağlı)</span><input type="text" data-path="kaymakamlik"><em>Örn. "… KAYMAKAMLIĞI", "… VALİLİĞİ". Boş bırakırsanız başlıkta yer almaz.</em></label>
+        <label class="f"><span>Kurum adı</span><input type="text" data-path="kurum"><em>Örn. "… Anadolu Lisesi Müdürlüğü". Başlıkta ve belgelerde kurum adı olarak geçer.</em></label>
+        <label class="f"><span>Yer: ilçe veya il (isteğe bağlı)</span><input type="text" data-path="ilce"><em>Makam satırının altında, sağda görünür.</em></label>
+        <label class="f"><span>Makam hitabı</span><input type="text" data-path="makam"><em>Varsayılan "MÜDÜRLÜK MAKAMINA". Kurumunuz müdürlük değilse değiştirin.</em></label>
+        <label class="f"><span>Kurum müdürü (ihale yetkilisi), ad soyad</span><input type="text" data-path="mudurAd"><em>Onay belgesini ve teklif mektubunu imzalayan kurum amiri.</em></label>
+        <label class="f"><span>Kurum müdürü, unvan</span><input type="text" data-path="mudurUnvan"></label>
+        <label class="f"><span>Görevlendirme OLUR'unu veren, ad soyad</span><input type="text" data-path="olurAd"><em>Komisyon kurulmasını onaylayan üst makamın sahibi (örn. İlçe veya İl Milli Eğitim Müdürü). Müdür kendisi onaylıyorsa kendi adını yazın.</em></label>
+        <label class="f"><span>OLUR'u veren, unvan</span><input type="text" data-path="olurUnvan"></label>
+      </div>
+    </section>
+
+    <section class="card" data-step="1">
+      <h2>İşin konusu</h2>
+      <p class="note">Ödenek, yaklaşık maliyeti aşmamalı; 22/d parasal sınırını Kamu İhale Kurumu duyurularından kontrol edin.</p>
+      <div class="grid">
+        <label class="f wide"><span>Yapılan iş / mal / hizmetin adı, niteliği</span><input type="text" data-path="isAdi"><em>Tüm belgelerde genel iş adı olarak geçer.</em></label>
+        <label class="f"><span>Kullanım amacı ("… üzere" öncesi)</span><input type="text" data-path="amac"><em>Örn. "Okul ofisinde kullanılmak". Cümle "… üzere" ile sürer.</em></label>
+        <label class="f"><span>Alım türü ("… alımına" öncesi)</span><input type="text" data-path="alimTuru" list="turler"><em>Örn. mal, hizmet, personel</em></label>
+        <label class="f"><span>Aranan nitelik (yoksa boş bırakın)</span><input type="text" data-path="nitelik"></label>
+        <label class="f"><span>Kullanılabilir ödenek (TL)</span><input type="text" inputmode="decimal" data-path="odenek"></label>
+        <label class="f"><span>Yatırım proje numarası</span><input type="text" data-path="yatirim"></label>
+        <label class="f"><span>Bütçe tertibi</span><input type="text" data-path="tertip"></label>
+        <label class="f"><span>Teklif geçerlilik süresi (takvim günü)</span><input type="text" inputmode="numeric" data-path="gecerlilik"></label>
+        <label class="f"><span>Teslim süresi (takvim günü)</span><input type="text" inputmode="numeric" data-path="teslimSure"></label>
+      </div>
+      <datalist id="turler"><option value="Mal"><option value="Hizmet"><option value="Personel"></datalist>
+    </section>
+
+    <section class="card" data-step="2">
+      <h2>Kalem listesi <span>en çok 12 kalem</span></h2>
+      <p class="note">Süre doldurulursa fiyatlar süre üzerinden hesaplanır (örn. 12 ay); boş bırakılırsa miktar ve birim kullanılır.</p>
+      <div class="tablewrap"><table class="ed" id="itemsTbl"></table></div>
+      <div class="rowbtns"><button id="btnAddItem">Kalem ekle</button></div>
+    </section>
+
+    <section class="card" data-step="3">
+      <h2>Tarih ve sayılar</h2>
+      <div class="grid">
+        <label class="f"><span>Hazırlık tarihi (Lüzum, Görevlendirme, Yaklaşık Maliyet)</span><input type="date" data-path="hazirlik"></label>
+        <label class="f"><span>Yazı sayısı (Görevlendirme ve Onay Belgesi)</span><input type="text" data-path="yaziSayi"></label>
+        <label class="f"><span>Teklif mektubu tarihi</span><input type="date" data-path="mektup"></label>
+        <label class="f"><span>Son teklif verme tarihi</span><input type="date" data-path="sonTeklif"><span class="auto" id="auto_sonTeklif"></span></label>
+        <label class="f"><span>Son teklif saati</span><input type="text" data-path="saat" placeholder="10.00"></label>
+        <label class="f"><span>Piyasa fiyat araştırma tutanağı tarihi</span><input type="date" data-path="piyasa"><span class="auto" id="auto_piyasa"></span></label>
+        <label class="f"><span>Satın alma komisyonu onay tarihi</span><input type="date" data-path="onayT"><span class="auto" id="auto_onayT"></span></label>
+        <label class="f"><span>Satın alma komisyonu onay sayısı</span><input type="text" data-path="onaySayi"></label>
+        <label class="f"><span>Teslim alma tarihi</span><input type="date" data-path="teslimT"><span class="auto" id="auto_teslimT"></span></label>
+      </div>
+      <p class="hint">Boş bıraktığınız tarihler otomatik hesaplanır: son teklif = mektup + 1 gün, piyasa tutanağı = son teklif, onay = hazırlık, teslim = son teklif + 1 gün.</p>
+    </section>
+
+    <section class="card" data-step="4">
+      <h2>Talep eden <span>Lüzum Müzekkeresi imzası</span></h2>
+      <p class="note">Boş bırakılırsa 1. komisyon üyesi yazılır.</p>
+      <div class="grid">
+        <label class="f"><span>Adı soyadı</span><input type="text" data-path="talepAd"><span class="auto" id="auto_talepAd"></span></label>
+        <label class="f"><span>Unvanı</span><input type="text" data-path="talepUnvan"><span class="auto" id="auto_talepUnvan"></span></label>
+      </div>
+    </section>
+
+    <section class="card" data-step="5">
+      <h2>Piyasa araştırma ve satın alma komisyonu</h2>
+      <p class="note">Genellikle bir başkan, iki üye. Aynı kişi teslim alma komisyonunda da yer alırsa sistem uyarır.</p>
+      <div class="tablewrap"><table class="ed" id="satTbl"></table></div>
+    </section>
+
+    <section class="card" data-step="6">
+      <h2>Teslim alma (muayene) komisyonu</h2>
+      <div class="tablewrap"><table class="ed" id="tesTbl"></table></div>
+    </section>
+
+    <section class="card" data-step="7">
+      <h2>Firma teklifleri <span>KDV hariç, fiyat birimi başına</span></h2>
+      <p class="note">Fiyatı eksik olan firma seçilmez; alım, toplamı en düşük olan tam teklife yapılır. Bu fiyatlar Yaklaşık Maliyet belgesinde kullanılır.</p>
+      <div class="tablewrap"><table class="ed" id="priceTbl"></table></div>
+      <label class="chkrow"><input type="checkbox" id="pfaSameChk"><span>Piyasa fiyat araştırması fiyatları da bunlarla aynı</span></label>
+      <p class="note">İşaretliyken Piyasa Fiyat Araştırma Tutanağı da yukarıdaki fiyatları kullanır. İşareti kaldırırsanız, piyasa araştırması için ayrı fiyat girebilirsiniz (örn. araştırma farklı bir tarihte tekrarlandıysa).</p>
+      <div id="pfaBlock" hidden>
+        <h3>Piyasa fiyat araştırması fiyatları <span style="font-weight:400;color:var(--muted)">(yaklaşık maliyetten farklıysa)</span></h3>
+        <div class="tablewrap"><table class="ed" id="pfaPriceTbl"></table></div>
+      </div>
+    </section>
+
+    <div class="stepnav" id="stepNav">
+      <button id="stepBack">← Geri</button>
+      <span class="hint" id="stepLabel" style="margin:0"></span>
+      <button id="stepNext" class="primary">İleri →</button>
+    </div>
+  </main>
+
+  <main id="panelDoc" hidden>
+    <div class="prevbar"><h2 id="docTitle"></h2><button id="btnPrintOne" class="primary"></button></div>
+    <p class="note" id="docNote"></p>
+    <div id="preview"></div>
+  </main>
+
+  <main id="panelYazdir" hidden>
+    <section class="card">
+      <h2>Toplu yazdırma</h2>
+      <p class="hint" style="margin-top:0">İşaretli belgeler, yazdığınız adet kadar ve bu sırayla tek seferde yazdırılır. Piyasa fiyat araştırması ve davet (teklif) mektubu 3'er adettir.</p>
+      <table class="q" id="printTbl"></table>
+      <div class="rowbtns"><button class="primary" id="btnPrintGo">Seçilenleri yazdır</button><span id="printTotal" class="hint" style="align-self:center;margin:0"></span></div>
+      <p class="hint">Yazdırma penceresinde kâğıdı A4 seçin. Yaklaşık maliyet ve piyasa tutanağı yatay (landscape) sayfalar olarak gelir; en doğru sonucu Chrome veya Edge verir. "Pdf olarak kaydet" seçerek önce dosyaya da alabilirsiniz.</p>
+    </section>
+  </main>
+</div>
+<div id="printArea"></div>
+
+<script>
+'use strict';
+/* ---------- yardımcılar ---------- */
+const $=(q,r=document)=>r.querySelector(q), $$=(q,r=document)=>[...r.querySelectorAll(q)];
+const esc=v=>String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const parseNum=v=>{v=String(v==null?'':v).trim().replace(/\s|TL/gi,'');if(!v)return NaN;
+  if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');
+  else if(/^\d{1,3}(\.\d{3})+$/.test(v))v=v.replace(/\./g,'');
+  const n=Number(v);return isFinite(n)?n:NaN;};
+const fmt=n=>{if(!isFinite(n))return '';const [i,d]=Math.abs(n).toFixed(2).split('.');return (n<0?'-':'')+i.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+d;};
+const fq=n=>isFinite(n)?String(Math.round(n*1000)/1000).replace('.',','):'';
+const pd=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');return m?{y:+m[1],m:+m[2],d:+m[3]}:null;};
+const fD=(iso,sep='/',ph='……/……/…………')=>{const p=pd(iso);return p?String(p.d).padStart(2,'0')+sep+String(p.m).padStart(2,'0')+sep+p.y:ph;};
+const addD=(iso,n)=>{const p=pd(iso);if(!p)return '';return new Date(Date.UTC(p.y,p.m-1,p.d+n)).toISOString().slice(0,10);};
+const DAYS=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+const dow=iso=>{const p=pd(iso);return p?DAYS[new Date(Date.UTC(p.y,p.m-1,p.d)).getUTCDay()]:'……………';};
+const dots='……………………';
+
+/* ---------- veri modeli ---------- */
+const MAXITEM=12, KEY='dogrudan-temin-evrak-v2';
+const blankItem=()=>({cins:'',ozellik:'',miktar:'',birim:'',sure:'',sureBirim:'',f:['','',''],pf:['','','']});
+const blankMember=()=>({ad:'',yer:'',unvan:'',gorev:''});
+const sample=()=>({
+  kaymakamlik:'ÖRNEK KAYMAKAMLIĞI',kurum:'Örnek Anadolu Lisesi Müdürlüğü',ilce:'ÖRNEK',makam:'MÜDÜRLÜK MAKAMINA',
+  mudurAd:'Ahmet ÖRNEK',mudurUnvan:'Okul Müdürü',olurAd:'Mehmet ÖRNEK',olurUnvan:'İlçe Milli Eğitim Müdürü',
+  isAdi:'Okul Ofisinde Kullanılmak üzere Yazıcı Toneri ve Fotokopi Kağıdı',
+  amac:'Okul ofisinde kullanılmak',alimTuru:'Mal',nitelik:'',odenek:'100000',yatirim:'Yok',tertip:'Yok',gecerlilik:'30',teslimSure:'5',
+  items:[
+    {cins:'Yazıcı Toneri',ozellik:'Siyah, orijinal',miktar:'4',birim:'Adet',sure:'',sureBirim:'',f:['1500','1650','1580'],pf:['1500','1650','1580']},
+    {cins:'A4 Fotokopi Kağıdı',ozellik:'80 gr, 500 yaprak',miktar:'20',birim:'Koli',sure:'',sureBirim:'',f:['250','240','260'],pf:['250','240','260']}],
+  hazirlik:'2026-03-02',yaziSayi:'12345678-934/',mektup:'2026-03-04',sonTeklif:'',saat:'10.00',piyasa:'',onayT:'',onaySayi:'12345678-170.03-…',teslimT:'',
+  talepAd:'',talepUnvan:'',pfaSame:true,
+  sat:[{ad:'Ayşe ÖRNEK',yer:'Örnek Anadolu Lisesi',unvan:'Müdür Yardımcısı',gorev:'Komisyon Başkanı'},
+       {ad:'Fatma ÖRNEK',yer:'Örnek Ortaokulu',unvan:'Öğretmen',gorev:'Üye'},
+       {ad:'Ali ÖRNEK',yer:'Örnek İlkokulu',unvan:'Öğretmen',gorev:'Üye'}],
+  tes:[{ad:'Hasan ÖRNEK',yer:'Örnek Anadolu Lisesi',unvan:'',gorev:'Komisyon Başkanı'},
+       {ad:'Zeynep ÖRNEK',yer:'Örnek Anadolu Lisesi',unvan:'',gorev:'Üye'},
+       {ad:'Mustafa ÖRNEK',yer:'Örnek Ortaokulu',unvan:'',gorev:'Üye'}],
+  firms:['Örnek Kırtasiye Ltd. Şti.','Birinci Büro Malzemeleri','Ortak Ofis Ticaret']
+});
+const fresh=()=>({
+  kaymakamlik:'',kurum:'',ilce:'',makam:'MÜDÜRLÜK MAKAMINA',mudurAd:'',mudurUnvan:'',olurAd:'',olurUnvan:'',
+  isAdi:'',amac:'',alimTuru:'',nitelik:'',odenek:'',yatirim:'Yok',tertip:'Yok',gecerlilik:'30',teslimSure:'5',
+  items:[blankItem()],hazirlik:'',yaziSayi:'',mektup:'',sonTeklif:'',saat:'10.00',piyasa:'',onayT:'',onaySayi:'',teslimT:'',talepAd:'',talepUnvan:'',pfaSame:true,
+  sat:[blankMember(),blankMember(),blankMember()],tes:[blankMember(),blankMember(),blankMember()],firms:['','','']});
+const KEEP=['kaymakamlik','kurum','ilce','makam','mudurAd','mudurUnvan','olurAd','olurUnvan','sat','tes'];
+/* Her alımda aynı kalan, ama okul kaydına girmeyen alanlar */
+const CARRY=['amac','alimTuru','yatirim','tertip','gecerlilik','teslimSure','saat','talepAd','talepUnvan','firms'];
+const OKUL_KEY='dogrudan-temin-okul-v1';
+const copy=v=>JSON.parse(JSON.stringify(v));
+let okul=loadOkul();
+function loadOkul(){try{const t=localStorage.getItem(OKUL_KEY);if(!t)return null;const n=normalize(JSON.parse(t)),o={};KEEP.forEach(k=>o[k]=n[k]);return o;}catch(e){return null;}}
+function persistOkul(){try{if(okul)localStorage.setItem(OKUL_KEY,JSON.stringify(okul));else localStorage.removeItem(OKUL_KEY);}catch(e){}}
+function saveOkul(){okul={};KEEP.forEach(k=>okul[k]=copy(S[k]));persistOkul();}
+const newJob=()=>{const b=fresh(),src=okul||S;KEEP.forEach(k=>b[k]=copy(src[k]));CARRY.forEach(k=>b[k]=copy(S[k]));return b;};
+let S=load()||(okul?Object.assign(fresh(),copy(okul)):fresh());
+function load(){try{const t=localStorage.getItem(KEY);return t?normalize(JSON.parse(t)):null;}catch(e){return null;}}
+let saveWarned=false;
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){if(!saveWarned){saveWarned=true;alert('Bu tarayıcı bilgileri saklamıyor. Kapatmadan önce "Dosyaya kaydet" ile kaydedin.');}}}
+function normalize(o){const b=fresh(),r=Object.assign({},b,o||{});
+  r.items=(Array.isArray(o&&o.items)&&o.items.length?o.items:[blankItem()]).map(it=>Object.assign(blankItem(),it,{f:[0,1,2].map(i=>String((it.f||[])[i]??'')),pf:[0,1,2].map(i=>String((it.pf||[])[i]??''))}));
+  r.sat=[0,1,2].map(i=>Object.assign(blankMember(),(o&&o.sat||[])[i]));
+  r.tes=[0,1,2].map(i=>Object.assign(blankMember(),(o&&o.tes||[])[i]));
+  r.firms=[0,1,2].map(i=>String(((o&&o.firms)||[])[i]??''));
+  r.pfaSame=!(o&&o.pfaSame===false);return r;}
+const getP=(p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],S);
+const setP=(p,v)=>{const ks=p.split('.');let a=S;for(let i=0;i<ks.length-1;i++)a=a[ks[i]];a[ks[ks.length-1]]=v;};
+
+/* ---------- hesaplamalar ---------- */
+function dates(){const hz=S.hazirlik,mk=S.mektup;const son=S.sonTeklif||(mk?addD(mk,1):'');
+  return {hz,mk,son,piy:S.piyasa||son,on:S.onayT||hz,tes:S.teslimT||(son?addD(son,1):'')};}
+function calc(which){
+  which=which||'f';
+  const act=S.items.map((it,i)=>({it,i})).filter(o=>o.it.cins.trim()).map(({it,i})=>{
+    const sure=it.sure.trim(),q=sure?parseNum(sure):parseNum(it.miktar);
+    return {i,cins:it.cins.trim(),oz:it.ozellik.trim(),miktar:parseNum(it.miktar),birim:it.birim.trim(),sure,sureBirim:it.sureBirim.trim(),
+      q:isFinite(q)?q:NaN,unit:sure?it.sureBirim.trim():it.birim.trim(),
+      ad:it.cins.trim()+(it.ozellik.trim()?' ('+it.ozellik.trim()+')':''),
+      p:(it[which]||['','','']).map(parseNum),mt:it.miktar.trim(),}});
+  const tot=[0,1,2].map(j=>act.reduce((a,o)=>a+(isFinite(o.p[j])&&isFinite(o.q)?o.p[j]*o.q:0),0));
+  const full=[0,1,2].map(j=>act.length>0&&act.every(o=>o.p[j]>0));
+  const ym=Math.round(((tot[0]+tot[1]+tot[2])/3)*100)/100;
+  let best=-1;[0,1,2].forEach(j=>{if(full[j]&&(best<0||tot[j]<tot[best]))best=j;});
+  return {act,n:act.length,tot,full,ym,best,sec:best>=0?S.firms[best]:'',secTot:best>=0?tot[best]:0};
+}
+const amount=n=>isFinite(n)?fmt(n)+' TL':'';
+function talep(){return {ad:S.talepAd.trim()||S.sat[0].ad.trim(),unvan:S.talepUnvan.trim()||S.sat[0].gorev.trim()};}
+function need(c){ // ihtiyaç cümlesi
+  const a=S.amac.trim()?S.amac.trim()+' üzere ':'',t=S.alimTuru.trim()?S.alimTuru.trim()+' ':'';
+  if(c.n<=1){const o=c.act[0]||{};return 'Kurumumuz '+a+(o.mt||'')+' '+(o.birim||'').toLocaleLowerCase('tr')+' '+(S.nitelik.trim()?S.nitelik.trim()+' ':'')+t+'alımına ihtiyaç duyulmaktadır.';}
+  return 'Kurumumuz '+a+'aşağıda özellikleri belirtilen '+c.n+' kalem '+t+'alımına ihtiyaç duyulmaktadır.';}
+
+/* ---------- kontroller ---------- */
+function checks(){
+  const c=calc(),d=dates(),t=talep(),res=[];
+  const req=[['makam',S.makam],['kurum',S.kurum],['mudurAd',S.mudurAd],['mudurUnvan',S.mudurUnvan],['olurAd',S.olurAd],['olurUnvan',S.olurUnvan],
+    ['isAdi',S.isAdi],['amac',S.amac],['alimTuru',S.alimTuru],['odenek',S.odenek],['hazirlik',d.hz],['yaziSayi',S.yaziSayi],['mektup',d.mk],['sonTeklif',d.son],['saat',S.saat],
+    ['piyasa',d.piy],['onayT',d.on],['onaySayi',S.onaySayi],['talepAd',t.ad],['talepUnvan',t.unvan],['items.0.cins',S.items[0].cins],['items.0.miktar',S.items[0].miktar],['items.0.birim',S.items[0].birim],
+    ['firms.0',S.firms[0]],['firms.1',S.firms[1]],['firms.2',S.firms[2]]];
+  [0,1,2].forEach(i=>['ad','yer','unvan','gorev'].forEach(k=>req.push(['sat.'+i+'.'+k,S.sat[i][k]])));
+  [0,1,2].forEach(i=>['ad','yer','gorev'].forEach(k=>req.push(['tes.'+i+'.'+k,S.tes[i][k]])));
+  if(!S.pfaSame)S.items.forEach((it,i)=>{if(it.cins.trim())[0,1,2].forEach(j=>req.push(['items.'+i+'.pf.'+j,it.pf[j]]));});
+  const miss=req.filter(r=>!String(r[1]??'').trim());
+  res.push({n:'Zorunlu alanlar',ok:!miss.length,m:miss.length?miss.length+' zorunlu alan boş (kırmızı çerçeveli alanlar)':'Tamam'});
+  let ok=false,m='Tarih alanlarından biri geçerli değil';
+  if(d.hz&&d.mk&&d.son&&d.piy){ok=d.hz<=d.mk&&d.mk<=d.son&&d.son<=d.piy&&(!d.tes||d.piy<=d.tes);m=ok?'Tamam':'Tarih sırası hatalı (hazırlık ≤ teklif mektubu ≤ son teklif ≤ piyasa tutanağı ≤ teslim)';}
+  res.push({n:'Tarih sırası',ok,m});
+  res.push({n:'Firma fiyatları',ok:c.full.every(Boolean),m:c.full.every(Boolean)?'Tamam':'Bir firma tüm kalemlere fiyat vermemiş'});
+  if(!S.pfaSame){const cp=calc('pf');res.push({n:'Piyasa fiyat araştırması fiyatları',ok:cp.full.every(Boolean),m:cp.full.every(Boolean)?'Tamam':'Bir firma piyasa fiyat araştırması için tüm kalemlere fiyat vermemiş'});}
+  const od=parseNum(S.odenek);
+  res.push({n:'Yaklaşık maliyet / ödenek',ok:isFinite(od)&&c.ym<=od,m:!isFinite(od)?'Ödenek sayı değil':(c.ym>od?'Yaklaşık maliyet ödeneği aşıyor':'Tamam')});
+  const names=S.sat.map(x=>x.ad.trim()).filter(Boolean),dup=S.tes.some(x=>x.ad.trim()&&names.includes(x.ad.trim()));
+  res.push({n:'Komisyonlar',ok:!dup,m:dup?'Aynı kişi hem satın alma hem teslim alma komisyonunda':'Tamam'});
+  const bad=S.sat.some(x=>x.ad.trim()&&x.ad.trim()===t.ad&&x.gorev.trim()!==t.unvan);
+  res.push({n:'Talep eden',ok:!bad,m:bad?'Talep eden komisyonda farklı görevle yer alıyor; unvanı komisyondaki göreviyle aynı olmalı':'Tamam'});
+  return {res,miss:miss.map(r=>r[0])};
+}
+
+/* ---------- belgeler ---------- */
+const sheet=(h,land)=>'<section class="sheet'+(land?' land':'')+'">'+h+'</section>';
+const hdr=()=>'<div class="hdr">T.C.'+(S.kaymakamlik.trim()?'\n'+esc(S.kaymakamlik):'')+'\n'+esc(S.kurum)+'</div>';
+const firmaAd=c=>c.sec||dots;
+function lzm(c,d){
+  const sureli=c.n===1&&c.act[0].sure;
+  const para=(!sureli)?'       Kurumumuzda özellikleri '+(c.act.some(o=>o.sure)?'ve süreleri ':'')+'aşağıda belirtilen '+(S.alimTuru.trim()?S.alimTuru.trim()+' ':'')+'alımına ihtiyaç duyulmaktadır.\n         Gereğini emir ve müsaadelerinize arz ederim'
+    :'       Kurumumuzda özellikleri aşağıda belirtilen '+c.act[0].sure+' '+c.act[0].sureBirim+' süreyle '+(S.alimTuru.trim()?S.alimTuru.trim()+' ':'')+'alımına ihtiyaç duyulmaktadır.\n         Gereğini emir ve müsaadelerinize arz ederim';
+  const t=talep();
+  const rows=c.act.map((o,k)=>'<tr><td class="c">'+(k+1)+'</td><td class="l">'+esc(o.cins)+'</td><td class="l">'+esc(o.oz)+'</td><td class="c">'+esc(S.items[o.i].miktar)+'</td><td class="c">'+esc(o.birim)+'</td></tr>').join('');
+  return [sheet(hdr()+'<div class="r">'+esc(fD(d.hz,'/',''))+'</div><div class="c b mt2">'+esc(S.makam)+'</div><div class="r b mt">'+esc(S.ilce)+'</div>'
+   +'<p class="mt ind">'+esc(para.replace(/^ +/,''))+'</p>'
+   +'<div class="sigR"><b>'+esc(t.ad)+'</b><br>'+esc(t.unvan)+'</div>'
+   +'<div class="c b u mt2 mb">LÜZUM MÜZEKKERESİ</div>'
+   +'<table class="t"><colgroup><col style="width:11%"><col style="width:32%"><col style="width:33%"><col style="width:14%"><col style="width:10%"></colgroup><tr><th>S.NO</th><th>CİNSİ</th><th>ÖZELLİKLERİ</th><th colspan="2">MİKTARI</th></tr>'+rows+'</table>'
+   +'<div class="b mt2">SATINALMA KOMİSYONU BAŞKANLIĞINA</div>'
+   +'<p class="ind mt">Yukarıda özellikleri ve Miktarı belirtilen '+esc(S.isAdi)+' uygun görülmüştür.</p><p class="ind">Gereğini rica ederim.</p>'
+   +'<div class="c b mt2">Uygundur</div><div class="c">'+esc(fD(d.hz,'/',''))+'</div><div class="gap"></div><div class="c b">'+esc(S.mudurAd)+'</div><div class="c">'+esc(S.mudurUnvan)+'</div>')];
+}
+function grv(c,d){
+  const komRows=S.sat.map((m,i)=>'<tr><td class="c">'+(i+1)+'</td><td class="l">'+esc(m.ad)+'</td><td class="l">'+esc(m.yer)+'</td><td class="l">'+esc(m.gorev)+'</td></tr>').join('');
+  const tesRows=S.tes.map((m,i)=>'<tr><td class="c">'+(i+1)+'</td><td class="l">'+esc(m.ad)+'</td><td class="l">'+esc(m.yer)+'</td><td class="l">'+esc(m.gorev)+'</td></tr>').join('');
+  const cols='<colgroup><col style="width:11%"><col style="width:27%"><col style="width:36%"><col style="width:26%"></colgroup>';
+  return [sheet(hdr()
+   +'<table class="t nb"><tr><td class="l" style="width:70%"><b>SAYI&nbsp;&nbsp;:</b> '+esc(S.yaziSayi)+'</td><td class="r">'+esc(fD(d.hz,'/',''))+'</td></tr><tr><td class="l" colspan="2"><b>KONU:</b> Görevlendirme.</td></tr></table>'
+   +'<div class="c b mt2">'+esc(S.makam)+'</div><div class="r b mt">'+esc(S.ilce)+'</div>'
+   +'<p class="mt" style="text-indent:10mm">'+esc(need(c))+' Alımın doğrudan Teminle yapılması (22/d) ve Piyasa Araştırma, Satın Alma ve Teslim Alma Komisyonunun aşağıda isimleri yazılı kişilerden oluşturulması tarafımızdan uygun görülmektedir.\n        Müdürlüğünüzce de uygun görüldüğü takdirde olurlarınıza arz ederim.</p>'
+   +'<div class="sigR2"><b>'+esc(S.mudurAd)+'</b><br>'+esc(S.mudurUnvan)+'</div>'
+   +'<div class="c b mt">O L U R</div><div class="c">'+esc(fD(d.hz,'/',''))+'</div><div class="gap"></div><div class="c b">'+esc(S.olurAd)+'</div><div class="c">'+esc(S.olurUnvan)+'</div>'
+   +'<div class="c b mt2 mb">Piyasa Araştırma ve Satın Alma Komisyon Üyeleri</div>'
+   +'<table class="t">'+cols+'<tr><th>Sıra No</th><th>Adı Soyadı</th><th>Görev Yeri</th><th>Görev Unvanı</th></tr>'+komRows+'</table>'
+   +'<div class="c b mt2 mb">Teslim Alma Komisyonu</div>'
+   +'<table class="t">'+cols+'<tr><th>S.NO</th><th>ADI SOYADI</th><th>GÖREV YERİ</th><th>GÖREVİ</th></tr>'+tesRows+'</table>')];
+}
+function pfa(c,d){
+  const kom=S.sat.map((m,i)=>'<tr><td class="c tall">'+(i+1)+'</td><td class="l" colspan="2">'+esc(m.ad)+'</td><td class="l" colspan="2">'+esc(m.unvan)+'</td><td></td></tr>').join('');
+  const rows=c.act.map((o,k)=>'<tr><td class="c tall">'+(k+1)+'</td><td class="l">'+esc(o.cins)+'</td><td class="l">'+esc(o.oz)+'</td><td class="c">1 '+esc(o.unit)+'</td><td></td><td></td></tr>').join('');
+  return [sheet(hdr()+'<div class="r">'+esc(fD(d.hz,'/',''))+'</div>'
+   +'<p class="ind mt2">Aşağıda cinsi ve özellikleri belirtilen mal/hizmet kalemlerinin yaklaşık maliyet tespiti için piyasa araştırması yapılmaktadır. Fiyatlarınızı 1 birim üzerinden (KDV hariç) bildirmenizi rica ederim.</p>'
+   +'<div class="sigR2"><b>'+esc(S.mudurAd)+'</b><br>'+esc(S.mudurUnvan)+'</div>'
+   +'<div class="c b mt2 mb">Piyasa Araştırma ve Satın Alma Komisyon Üyeleri</div>'
+   +'<table class="t"><colgroup><col style="width:9%"><col style="width:20%"><col style="width:17%"><col style="width:20%"><col style="width:10%"><col style="width:24%"></colgroup><tr><th>S.NO</th><th colspan="2">ADI SOYADI</th><th colspan="2">UNVANI</th><th>İMZA</th></tr>'+kom+'</table>'
+   +'<div class="c b mt2 mb">PİYASA FİYAT ARAŞTIRMASI</div>'
+   +'<table class="t"><colgroup><col style="width:8%"><col style="width:22%"><col style="width:26%"><col style="width:12%"><col style="width:16%"><col style="width:16%"></colgroup><tr><th>S.No</th><th>Cinsi</th><th>Özellikleri</th><th>Miktarı</th><th>Birim Fiyatı<br>(KDV Hariç)</th><th>Toplam Fiyat<br>(KDV Hariç)</th></tr>'+rows
+   +'<tr><td colspan="5" class="r b tall">KDV Hariç Genel toplam</td><td></td></tr></table>')];
+}
+function ykl(c,d){
+  const rows=c.act.map((o,k)=>{let r='<tr><td class="c">'+(k+1)+'</td><td class="l">'+esc(o.ad)+'</td><td class="c">'+esc(fq(o.q))+'</td><td class="c">'+esc(o.unit)+'</td>';
+    [0,1,2].forEach(j=>{const p=o.p[j];r+='<td class="rr">'+(isFinite(p)?fmt(p):'')+'</td><td class="rr">'+(isFinite(p)&&isFinite(o.q)?fmt(p*o.q):'')+'</td>';});return r+'</tr>';}).join('');
+  const sig=['Satın Alma Komisyon Başkanı','Satın Alma Komisyon Üyesi','Satın Alma Komisyon Üyesi'];
+  return [sheet('<div class="c b mb" style="font-size:13pt">YAKLAŞIK MALİYET TESPİT TUTANAĞI</div>'
+   +'<table class="t"><colgroup><col style="width:23%"><col style="width:77%"></colgroup><tr><td class="l b">İdarenin Adı</td><td class="l">'+esc(S.kurum)+'</td></tr><tr><td class="l b">Yapılan İş / Mal / Hizmetin Adı, Niteliği</td><td class="l">'+esc(S.isAdi)+'</td></tr><tr><td class="l b">Düzenleme Tarihi:</td><td class="l">'+esc(fD(d.hz,'/',''))+'</td></tr></table><div style="height:4mm"></div>'
+   +'<table class="t"><colgroup><col style="width:6%"><col style="width:26%"><col style="width:6%"><col style="width:8%"><col style="width:9%"><col style="width:9.5%"><col style="width:9%"><col style="width:9.5%"><col style="width:8.5%"><col style="width:8.5%"></colgroup>'
+   +'<tr><th rowspan="3">Sıra No</th><th rowspan="3">Cinsi</th><th colspan="8">Kişi / Firmalar ve Fiyat Teklifleri</th></tr>'
+   +'<tr><th colspan="2" rowspan="2">Miktarı/Adet</th><th colspan="2">'+esc(S.firms[0])+'</th><th colspan="2">'+esc(S.firms[1])+'</th><th colspan="2">'+esc(S.firms[2])+'</th></tr>'
+   +'<tr><th>Birim Fiyatı</th><th>Toplam Fiyatı</th><th>Birim Fiyatı</th><th>Toplam Fiyatı</th><th>Birim Fiyatı</th><th>Toplam Fiyatı</th></tr>'
+   +rows+'<tr><td colspan="4" class="r b">Toplam</td><td></td><td class="rr b">'+fmt(c.tot[0])+'</td><td></td><td class="rr b">'+fmt(c.tot[1])+'</td><td></td><td class="rr b">'+fmt(c.tot[2])+'</td></tr></table>'
+   +'<table class="t" style="margin-top:3mm"><colgroup><col style="width:30%"><col style="width:70%"></colgroup><tr><td class="l b">Yaklaşık Maliyet Tutarı</td><td class="l b">'+esc(amount(c.ym))+'</td></tr></table>'
+   +'<p class="mt" style="text-align:center">(YAKLAŞIK MALİYET) 4734 Sayılı Kamu İhale Kanunun 22(d).maddesi uyarınca Doğrudan temin usulüyle yapılacak alımlara ilişkin yapılan piyasa araştırmasında firmalarca / kişilerce teklif edilen fiyatlar tarafımca / tarafımızca değerlendirilerek yukarıda Yaklaşık Maliyet Tespit Edilmiştir.</p>'
+   +'<table class="sg" style="margin-top:6mm"><tr>'+S.sat.map((m,i)=>'<td><b>'+sig[i]+'</b><div class="gap"></div>'+esc(m.ad)+'<br>'+esc(m.unvan)+'</td>').join('')+'</tr></table>',true)];
+}
+function ony(c,d){
+  const od=parseNum(S.odenek);
+  const miktar=c.n<=1?((c.act[0]||{}).mt||'')+' '+((c.act[0]||{}).birim||'')+' '+(S.alimTuru.trim()?S.alimTuru.trim()+' ':'')+'alımı'+((c.act[0]&&c.act[0].sure)?' ('+c.act[0].sure+' '+c.act[0].sureBirim+')':''):c.n+' kalem '+(S.alimTuru.trim()?S.alimTuru.trim()+' ':'')+'alımı';
+  const row=(a,b)=>'<tr><td class="l b">'+a+'</td><td class="l">'+esc(b)+'</td></tr>';
+  const onTar=fD(d.on,'.','…….…….…………');
+  return [sheet('<div class="c b mb" style="font-size:13pt">DOĞRUDAN TEMİN ONAY BELGESİ</div>'
+   +'<table class="t"><colgroup><col style="width:42%"><col style="width:58%"></colgroup>'
+   +row('İHALEYİ YAPAN İDARENİN ADI:',S.kurum)+row('Belge Tarih ve Sayısı:',fD(d.hz,'/','')+'          '+S.yaziSayi)+'</table>'
+   +'<div class="c b mt2">'+esc(S.makam)+'</div><div class="r b mt mb">'+esc(S.ilce)+'</div>'
+   +'<table class="t"><colgroup><col style="width:42%"><col style="width:58%"></colgroup><tr><th colspan="2">İHALE İLE İLGİLİ BİLGİLER</th></tr>'
+   +row('İŞİN TANIMI',S.isAdi)+row('İŞİN NİTELİĞİ',S.isAdi)+row('İŞİN MİKTARI',miktar)+row('Yaklaşık maliyet',amount(c.ym))+row('Kullanabilir Ödenek Tutarı',amount(od))
+   +row('Yatırım Proje Numarası(Varsa)',S.yatirim)+row('Bütçe Tertibi(Varsa)',S.tertip)+row('Avans Verilecekse Şartları','Verilmeyecek')
+   +row('İhale Usulü','4734 Sayılı Kanunun 22.d  Maddesi Doğrudan temin  usulü')+row('İlanın Şekli ve Adedi','Verilmeyecek')+row('Ön Yeterlik/İhale Dokümanı Satış Bedeli','Alınmayacak')
+   +row('Fiyat Farkı Ödenecekse Dayanağı Bakanlar Kurulu Kararı','Ödenmeyecek')
+   +'<tr><th colspan="2">İHALE İLE İLGİLİ DİĞER AÇIKLAMALAR</th></tr><tr><td colspan="2" class="l" style="height:28mm;vertical-align:top;white-space:pre-line;text-align:justify">        '+esc(need(c))+' İhtiyacın 4734 Sayılı Kanunun 22.d Maddesi Doğrudan temin usulü ile giderilmesi hususunda\n\n         Müdürlüğünüzce de uygun görülmesi halinde onaylarınıza arz ederiz.</td></tr>'
+   +'<tr><th colspan="2">ONAY</th></tr></table>'
+   +'<p class="mt2">Yukarıda belirtilen malın/hizmetin alınması için ihaleye çıkılması hususunu <b>Uygundur</b> onaylarınıza arz ederim.</p>'
+   +'<table class="sg" style="margin-top:4mm"><tr><td>'+esc(onTar)+'<div class="gap"></div><b>'+esc(S.sat[0].ad)+'</b><br>'+esc(S.sat[0].unvan)+'<br><b>Satın Alma Komisyon Başkanı</b></td>'
+   +'<td>'+esc(onTar)+'<div class="gap"></div><b>'+esc(S.mudurAd)+'</b><br>'+esc(S.mudurUnvan)+'<br><b>İhale Yetkilisi</b></td></tr></table>')];
+}
+function dtm(c,d){
+  const sart=['1)-Alınacak mal/hizmet standartlara uygun ve 1.kalite olacaktır.','2)-Teklifin geçerlilik süresi, idareye teslim tarihinden itibaren '+S.gecerlilik+' takvim günü olacaktır.',
+    '3)-En düşük fiyat ekonomik açıdan en avantajlı teklif olarak değerlendirilerek,toplam teklif esas alınacaktır.','4)-Teklif fiyatları KDV hariç olarak verilecektir.',
+    '5)-Mal/hizmet idareye en geç '+S.teslimSure+' takvim gününde teslim edilecektir.','6)-Mal/hizmet idarece denetim, muayene ve kabul işlemi yapıldıktan sonra teslim alınacaktır.',
+    '7)-İdare mal/hizmeti alıp almamakta veya bir kısmını almakta serbesttir.','8)- Yüklenici ile idare sözleşme imzalanacaktır(Noter Onaysız)',
+    '9)-Teklif Mektubu şartnamesinin uygulanmasından doğabilecek ihtilaflar mahkemesinde 4734 sayılı kanun hükümleri dâhilinde çözümlenir.',
+    '10)-Görevli tarafından ayrıca teklif sahipleri bilgilendirilecek,bilgilendirmeler ve göz önünde bulundurularak teklifler verilecek.',
+    '11)-Teklif mektubu, okunup kabul edildiği, teklif edilen bedelin rakam ve yazı ile yazılması, üzerinde kazıntı, silinti ve düzeltme bulunmaması ve Ad, soyadı veya ticaret unvanı yazılmak suretiyle yetkili kişilerce imzalanmış olmalıdır.'];
+  const tr=c.act.map((o,k)=>'<tr><td class="c tall">'+(k+1)+'</td><td class="l">'+esc(o.ad)+'</td><td class="c">'+esc(fq(o.q))+'</td><td class="c">'+esc(o.unit)+'</td><td></td><td></td></tr>').join('');
+  const p1=sheet(hdr()+'<div class="r">'+esc(fD(d.mk,'/',''))+'</div><div class="c b u mt2 mb" style="font-size:13pt">TEKLİF MEKTUBU</div>'
+    +'<p class="ind">Aşağıda cinsi, miktarı, evsafı, teknik ve idari şartları yazılı '+c.n+' Kalem '+esc(S.isAdi)+' idaremizce 4734 sayılı Kamu İhale Yasasının 22(d) maddesine göre alınacağından, fiyat teklifinizi en geç '+esc(fD(d.son))+' '+esc(dow(d.son))+' günü saat '+esc(S.saat||'……')+'’da idaremize vermenizi rica ederim</p>'
+    +'<div class="sigR2"><b>'+esc(S.mudurAd)+'</b><br>'+esc(S.mudurUnvan)+'</div>'
+    +'<div class="b mt2 mb">MAL/HİZMETE AİT TEKNİK VE İDARİ ŞARTLAR</div>'+sart.map(x=>'<p style="margin-bottom:2mm">'+esc(x)+'</p>').join(''));
+  const p2=sheet(hdr()
+    +'<table class="t"><colgroup><col style="width:9%"><col style="width:36%"><col style="width:14%"><col style="width:11%"><col style="width:15%"><col style="width:15%"></colgroup>'
+    +'<tr><th rowspan="2">Sıra No</th><th colspan="3">Alınacak Mal/Hizmetin</th><th colspan="2">Teklif Edilen Bedel</th></tr>'
+    +'<tr><th>Cinsi</th><th colspan="2">Miktarı</th><th>Birim Fiyatı<br>( TL )</th><th>Toplam Tutarı<br>( TL )</th></tr>'+tr
+    +'<tr><td colspan="2" rowspan="2" class="c b">KDV Hariç Toplam Fiyat</td><td colspan="4" class="l tall">Rakam İle ( TL )</td></tr><tr><td colspan="4" class="l tall">Yazı İle ( TL )</td></tr></table>'
+    +'<p class="mt2" style="white-space:pre-line">'+esc(S.kurum)+' Makamına\n\nİhale şartlarını okudum ve kabul ediyorum ihale konusu işin tamamı için teklif birim fiyatlar üzerinden teklif ettiğimi KDV hariç ………………………………………… TL yalnız……………………………………….TL olup teklifimizin kabulünü arz ederim.</p>'
+    +'<div class="r mt2">'+esc(fD(d.mk,'/',''))+'</div><div class="sigR2" style="margin-top:6mm"><b>Ad Soyad Unvan kaşe</b><br>Pul / İmza</div>');
+  return [p1,p2];
+}
+function ars(c,d){
+  const rows=c.act.map((o,k)=>{let r='<tr><td class="c">'+(k+1)+'</td><td class="l">'+esc(o.ad)+'</td><td class="c">'+esc(fq(o.q))+'</td><td class="c">'+esc(o.unit)+'</td>';let s=0;
+    [0,1,2].forEach(j=>{const p=o.p[j],t=isFinite(p)&&isFinite(o.q)?p*o.q:NaN;s+=isFinite(t)?t:0;r+='<td class="rr">'+(isFinite(p)?fmt(p):'')+'</td><td class="rr">'+(isFinite(t)?fmt(t):'')+'</td>';});
+    return r+'<td class="rr">'+fmt(Math.round(s/3*100)/100)+'</td></tr>';}).join('');
+  const kt=Math.round((c.tot[0]+c.tot[1]+c.tot[2])/3*100)/100;
+  return [sheet('<div class="c b mb" style="font-size:13pt">PİYASA FİYAT ARAŞTIRMA TUTANAĞI</div>'
+   +'<table class="t"><colgroup><col style="width:23%"><col style="width:77%"></colgroup><tr><td class="l b">İdarenin Adı</td><td class="l">'+esc(S.kurum)+'</td></tr><tr><td class="l b">Yapılan İş / Mal / Hizmetin Adı, Niteliği</td><td class="l">'+esc(S.isAdi)+'</td></tr><tr><td class="l b">Düzenleme Tarihi:</td><td class="l">'+esc(fD(d.piy,'/',''))+'</td></tr></table><div style="height:4mm"></div>'
+   +'<table class="t"><colgroup><col style="width:5%"><col style="width:24%"><col style="width:6%"><col style="width:7%"><col style="width:8.5%"><col style="width:9.5%"><col style="width:8.5%"><col style="width:9.5%"><col style="width:8.5%"><col style="width:9.5%"><col style="width:9.5%"></colgroup>'
+   +'<tr><th rowspan="3">S.No</th><th rowspan="3">Malın Cinsi ve Niteliği</th><th rowspan="3">Adet</th><th rowspan="3">Birim</th><th colspan="6">Piyasadan Alınan Teklifler</th><th rowspan="2">Ortalama<br>Fiyat</th></tr>'
+   +'<tr><th colspan="2">'+esc(S.firms[0])+'</th><th colspan="2">'+esc(S.firms[1])+'</th><th colspan="2">'+esc(S.firms[2])+'</th></tr>'
+   +'<tr><th>Birim Fiyat</th><th>Toplam</th><th>Birim Fiyat</th><th>Toplam</th><th>Birim Fiyat</th><th>Toplam</th><th>Toplam</th></tr>'
+   +rows+'<tr><td colspan="4" class="r b">Mal / Hizmet / Yapım İşi</td><td></td><td class="rr b">'+fmt(c.tot[0])+'</td><td></td><td class="rr b">'+fmt(c.tot[1])+'</td><td></td><td class="rr b">'+fmt(c.tot[2])+'</td><td class="rr b">'+fmt(kt)+'</td></tr></table>'
+   +'<table class="t" style="margin-top:3mm"><colgroup><col style="width:30%"><col style="width:36%"><col style="width:17%"><col style="width:17%"></colgroup><tr><th rowspan="2" class="l">'+esc(S.isAdi)+'</th><th>Firmanın Adı</th><th>Adresi</th><th>Teklif Ettiği Fiyat</th></tr><tr><td class="c b" style="height:12mm">'+esc(c.sec)+'</td><td></td><td class="c b">'+(c.best>=0?esc(fmt(c.secTot)):'')+'</td></tr></table>'
+   +'<p class="mt" style="text-align:center">4734 Sayılı Kamu İhale Kanunun 22.maddesi uyarınca doğrudan temin usulüyle yapılacak alımlara ilişkin yapılan piyasa araştırmasında firmalarca / kişilerce teklif edilen fiyatlar tarafımca / tarafımızca değerlendirilerek yukarıda adı ve adresleri belirtilen kişi/firmalardan alım yapılması uygun görülmüştür.</p>'
+   +'<div class="c b mb">Piyasa Fiyat Araştırması Görevlisi / Görevlileri</div>'
+   +'<table class="sg"><tr>'+S.sat.map(m=>'<td><b>'+esc(m.ad)+'</b><br>'+esc(m.gorev)+'<div class="gap"></div>İmzası</td>').join('')+'</tr></table>',true)];
+}
+function tsl(c,d){
+  const rows=c.act.map((o,k)=>'<tr><td class="c">'+(k+1)+'</td><td class="l">'+esc(o.ad)+'</td><td class="c">'+esc(S.items[o.i].miktar)+'</td><td class="c">'+esc(o.birim)+'</td><td class="c">Teslim Alındı</td></tr>').join('');
+  return [sheet('<div class="c b mb" style="font-size:13pt">TESLİM ALMA MUAYENE TESLİM TUTANAĞI</div>'
+   +'<p class="mt2" style="text-indent:10mm">Müdürlüğümüzün '+esc(fD(d.on,'.','…….…….…………'))+' tarih ve '+esc(S.onaySayi)+' sayılı onayları gereğince oluşturulan satın alma komisyonumuz, '+esc(fD(d.tes))+' tarihinde '+esc(firmaAd(c))+' Firması tarafından aşağıdaki listede belirtilen '+esc(S.isAdi)+' kurumumuz onaylı muayene ve teslim alma komisyonu tarafından tam ve eksiksiz olarak teslim almıştır.\n\n        İş bu tutanak okunup doğruluğu anlaşıldıktan sonra müştereken imza altına alındı.</p>'
+   +'<table class="sg" style="margin:6mm 0"><tr>'+S.tes.map(m=>'<td><b>'+esc(m.ad)+'</b><br>'+esc(m.gorev)+'<div class="gap"></div></td>').join('')+'</tr></table>'
+   +'<table class="t"><colgroup><col style="width:10%"><col style="width:45%"><col style="width:13%"><col style="width:14%"><col style="width:18%"></colgroup><tr><th>Sıra No</th><th>Mal/Hizmetin Adı ve Kısa Açıklaması</th><th>Miktarı</th><th>Birimi</th><th>Teslim alınanlar</th></tr>'+rows+'</table>')];
+}
+
+const DOCS=[
+ {k:'lzm',not:'Talep eden tarafından hazırlanır, kurum müdürü "Uygundur" yazarak onaylar. İmzalar: talep eden ve kurum müdürü.',ad:'Lüzum Müzekkeresi',kisa:'LZM',fn:lzm,copies:1},
+ {k:'grv',not:'İhtiyacı ve komisyonların kurulmasını üst makamın onayına sunar. İmzalar: kurum müdürü, ardından OLUR veren üst makam.',ad:'Görevlendirme',kisa:'GRV',fn:grv,copies:1},
+ {k:'pfa',not:'Piyasa araştırması yapılan her firmaya 1 adet verilir (3 adet basılır). Firma 1 birim için KDV hariç fiyatını yazar. Komisyon üyeleri imzalar.',ad:'Piyasa Fiyat Araştırması',kisa:'PFA',fn:pfa,copies:3},
+ {k:'ykl',not:'3 firmanın toplam tekliflerinin ortalaması yaklaşık maliyettir. Satın alma komisyonu üyeleri imzalar.',ad:'Yaklaşık Maliyet',kisa:'YKL',fn:ykl,copies:1},
+ {k:'ony',not:"Ödenek ve yaklaşık maliyet kontrol edildikten sonra ihale yetkilisi onaylar. Ödenek, yaklaşık maliyetten az ise Giriş'te uyarı çıkar.",ad:'Onay Belgesi',kisa:'ONY',fn:ony,copies:1},
+ {k:'dtm',not:'Her firmaya bir takım gönderilir (3 takım basılır): 1. sayfa davet ve şartlar, 2. sayfa firmanın dolduracağı teklif cetveli. Firma doldurup kaşeleyerek imzalar.',ad:'Davet / Teklif Mektubu',kisa:'DAV TEK MEK',fn:dtm,copies:3},
+ {k:'ars',not:'Firmalardan gelen teklifler işlendikten sonra düzenlenir. Fiyatları tam olan en düşük teklifi veren firma otomatik seçilir. Firma adresini elle yazın.',ad:'Piyasa Fiyat Araştırma Tutanağı',kisa:'ARŞTUT',fn:ars,copies:1},
+ {k:'tsl',not:"Mal veya hizmet teslim alınırken düzenlenir. Teslim alma tarihi gerçek teslim tarihi olmalıdır, farklıysa Giriş'te düzeltin.",ad:'Teslim Alma Tutanağı',kisa:'TESLİM',fn:tsl,copies:1}];
+const priceSrc=k=>(k==='ars'&&!S.pfaSame)?'pf':'f';
+const docPages=(doc)=>doc.fn(calc(priceSrc(doc.k)),dates());
+
+/* ---------- arayüz ---------- */
+let tab='giris';
+const TABS=[{id:'giris',ad:'Giriş',kisa:'GİRİŞ'}].concat(DOCS.map(d=>({id:d.k,ad:d.ad,kisa:d.kisa})),[{id:'yazdir',ad:'Yazdır',kisa:'TOPLU'}]);
+function buildTabs(){const nav=$('#tabs');nav.innerHTML='';TABS.forEach(t=>{const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.tab=t.id;b.innerHTML=esc(t.ad)+'<small>'+esc(t.kisa)+'</small>';b.onclick=()=>{tab=t.id;show();};nav.appendChild(b);});}
+function show(){
+  $$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
+  $('#panelGiris').hidden=tab!=='giris';$('#panelDoc').hidden=!DOCS.some(d=>d.k===tab);$('#panelYazdir').hidden=tab!=='yazdir';
+  const at=$('#tabs button[aria-selected="true"]');if(at)$('#tabs').scrollLeft=at.offsetLeft-$('#tabs').offsetLeft-40;
+  renderView();window.scrollTo(0,0);
+}
+function renderView(){
+  if(DOCS.some(d=>d.k===tab)){
+    const doc=DOCS.find(d=>d.k===tab);$('#docTitle').textContent=doc.ad;$('#docNote').textContent=doc.not;
+    const n=printCfg[doc.k]?printCfg[doc.k].copies:doc.copies;
+    $('#btnPrintOne').textContent='Bu belgeyi yazdır ('+n+' adet)';
+    $('#preview').innerHTML=docPages(doc).join('');fit();
+  }
+  if(tab==='yazdir')renderPrintTbl();
+}
+function fit(){const box=$('#preview');if(!box||$('#panelDoc').hidden)return;const w=box.clientWidth;
+  $$('.sheet',box).forEach(s=>{s.style.zoom='';const sw=s.offsetWidth;s.style.zoom=sw>w?(w/sw).toFixed(4):'';});}
+window.addEventListener('resize',fit);
+
+/* ---------- bölüm adımları (stepper) ---------- */
+const STEPS=[
+ {t:'Kurum',f:['makam','kurum','mudurAd','mudurUnvan','olurAd','olurUnvan']},
+ {t:'İşin konusu',f:['isAdi','amac','alimTuru','odenek']},
+ {t:'Kalemler',f:['items.0.cins','items.0.miktar','items.0.birim']},
+ {t:'Tarih/sayı',f:['hazirlik','yaziSayi','mektup','sonTeklif','saat','piyasa','onayT','onaySayi']},
+ {t:'Talep eden',f:['talepAd','talepUnvan']},
+ {t:'Sat. alma kom.',f:['sat.']},
+ {t:'Teslim kom.',f:['tes.']},
+ {t:'Firmalar',f:['firms.','PF_ITEMS']}
+];
+/* Okul bilgileri bir kez girilir; sonraki girişlerde yalnızca alım adımları gösterilir. */
+const FLOW={okul:[0,5,6],alim:[2,1,3,4,7]};
+let mode=okul?'alim':'okul',gstep=FLOW[mode][0];
+function stepDone(i,miss){const f=STEPS[i].f;return !miss.some(p=>f.some(x=>x==='PF_ITEMS'?p.includes('.pf.'):(x.endsWith('.')?p.startsWith(x):p===x)));}
+function buildStepper(){
+  const nav=$('#stepper');let h='';
+  FLOW[mode].forEach((i,n)=>{const s=STEPS[i];if(n)h+='<span class="line" data-line="'+FLOW[mode][n-1]+'"></span>';
+    h+='<button type="button" class="st" data-i="'+i+'" title="'+esc(s.t)+'"><span class="dot">'+(n+1)+'</span><span class="lbl">'+esc(s.t)+'</span></button>';});
+  nav.innerHTML=h;
+  $$('.st',nav).forEach(b=>b.onclick=()=>showStep(+b.dataset.i));
+}
+function updateStepTicks(missArg){
+  const miss=missArg||checks().miss;
+  $$('.st',$('#stepper')).forEach((b,n)=>{const i=+b.dataset.i,done=i!==gstep&&stepDone(i,miss);
+    b.classList.toggle('done',done);b.classList.toggle('cur',i===gstep);
+    b.querySelector('.dot').textContent=done?'✓':(n+1);});
+  $$('.line',$('#stepper')).forEach(ln=>ln.classList.toggle('done',stepDone(+ln.dataset.line,miss)));
+  updateOkulBar();
+}
+function updateOkulBar(){
+  const reg=mode==='okul';
+  $('#okulBaslik').textContent=reg?(okul?'Okul bilgilerini düzenliyorsunuz':'Okulunuzu bir kez kaydedin'):(S.kurum.trim()||'Okul adı boş');
+  $('#okulAlt').textContent=reg?(okul?'Değişiklikler sonraki alımlarda da kullanılır.':'Kurum ve komisyon bilgileri sonraki girişlerde hazır gelir.'):'Okul ve komisyon bilgileri kayıtlı. Bu alımın bilgilerini girin.';
+  $('#btnOkul').hidden=reg&&!okul;
+  $('#btnOkul').textContent=reg?'Alıma dön':'Okul bilgilerini düzenle';
+}
+function setMode(m){mode=m;buildStepper();showStep(FLOW[m][0]);}
+function home(){setMode(okul?'alim':'okul');}
+function showStep(i){
+  const fl=FLOW[mode],n=Math.max(0,fl.indexOf(i));gstep=fl[n];
+  $$('#panelGiris > section.card[data-step]').forEach(s=>s.hidden=(+s.dataset.step!==gstep));
+  $('#stepBack').disabled=n===0;
+  $('#stepNext').textContent=n<fl.length-1?'İleri →':(mode==='okul'?'Okulu kaydet':'Belgeleri gör →');
+  $('#stepLabel').textContent=(n+1)+' / '+fl.length+' — '+STEPS[gstep].t;
+  const cs=$('.st[data-i="'+gstep+'"]',$('#stepper'));if(cs)$('#stepper').scrollLeft=cs.offsetLeft-$('#stepper').offsetLeft-120;
+  updateStepTicks();
+  if(tab==='giris')window.scrollTo(0,0);
+}
+$('#btnOkul').onclick=()=>setMode(mode==='okul'?'alim':'okul');
+$('#stepBack').onclick=()=>showStep(FLOW[mode][FLOW[mode].indexOf(gstep)-1]);
+$('#stepNext').onclick=()=>{
+  const fl=FLOW[mode],n=fl.indexOf(gstep);
+  if(n<fl.length-1)return showStep(fl[n+1]);
+  if(mode==='alim'){tab=DOCS[0].k;return show();}
+  const miss=checks().miss,eksik=fl.filter(i=>!stepDone(i,miss));
+  if(!S.kurum.trim()){alert('Kaydetmek için önce kurum adını yazın.');return showStep(FLOW.okul[0]);}
+  if(eksik.length&&!confirm('Şu bölümlerde boş alan var: '+eksik.map(i=>STEPS[i].t).join(', ')+'. Yine de kaydedilsin mi?'))return showStep(eksik[0]);
+  saveOkul();setMode('alim');
+};
+
+function buildItems(){
+  const t=$('#itemsTbl');
+  let h='<tr><th>#</th><th>Cinsi</th><th>Özellikleri</th><th>Miktar</th><th>Birim</th><th>Süre (isteğe bağlı)</th><th>Süre birimi</th><th></th></tr>';
+  S.items.forEach((it,i)=>{h+='<tr><td class="n">'+(i+1)+'</td>'
+    +'<td><input type="text" data-path="items.'+i+'.cins"'+(i===0?'':'')+'></td><td><input type="text" data-path="items.'+i+'.ozellik"></td>'
+    +'<td style="width:90px"><input type="text" inputmode="decimal" data-path="items.'+i+'.miktar"></td><td style="width:100px"><input type="text" data-path="items.'+i+'.birim"></td>'
+    +'<td style="width:100px"><input type="text" inputmode="decimal" data-path="items.'+i+'.sure"></td><td style="width:100px"><input type="text" data-path="items.'+i+'.sureBirim" placeholder="Ay, Gün…"></td>'
+    +'<td style="width:34px">'+(S.items.length>1?'<button type="button" data-del="'+i+'" title="Kalemi sil" aria-label="Kalemi sil">×</button>':'')+'</td></tr>';});
+  t.innerHTML=h;$('#btnAddItem').disabled=S.items.length>=MAXITEM;
+}
+function buildMembers(){
+  const mk=(id,key,cols)=>{let h='<tr><th>#</th>'+cols.map(c=>'<th>'+c[1]+'</th>').join('')+'</tr>';
+    S[key].forEach((m,i)=>{h+='<tr><td class="n">'+(i+1)+'</td>'+cols.map(c=>'<td><input type="text" data-path="'+key+'.'+i+'.'+c[0]+'"></td>').join('')+'</tr>';});$(id).innerHTML=h;};
+  mk('#satTbl','sat',[['ad','Adı soyadı'],['yer','Görev yeri'],['unvan','Unvanı'],['gorev','Komisyondaki görevi']]);
+  mk('#tesTbl','tes',[['ad','Adı soyadı'],['yer','Görev yeri'],['gorev','Komisyondaki görevi']]);
+}
+function buildPrices(){
+  let h='<tr><th>#</th><th>Kalem</th>'+[0,1,2].map(j=>'<th>'+(j+1)+'. firma</th>').join('')+'</tr>';
+  h+='<tr><td class="n"></td><td>Firma adı</td>'+[0,1,2].map(j=>'<td><input type="text" data-path="firms.'+j+'"></td>').join('')+'</tr>';
+  S.items.forEach((it,i)=>{h+='<tr><td class="n">'+(i+1)+'</td><td><span id="pn'+i+'" class="calcbox" style="display:block;padding:6px 8px;border:1px solid var(--line);border-radius:5px;min-height:32px"></span></td>'
+    +[0,1,2].map(j=>'<td><input type="text" inputmode="decimal" data-path="items.'+i+'.f.'+j+'"></td>').join('')+'</tr>';});
+  h+='<tr><td class="n"></td><td>Fiyatlar tam mı?</td>'+[0,1,2].map(j=>'<td class="badge"><span id="tam'+j+'"></span></td>').join('')+'</tr>';
+  h+='<tr class="sum"><td class="n"></td><td>Toplam (KDV hariç)</td>'+[0,1,2].map(j=>'<td id="tot'+j+'"></td>').join('')+'</tr>';
+  $('#priceTbl').innerHTML=h;
+}
+function buildPfaPrices(){
+  let h='<tr><th>#</th><th>Kalem</th>'+[0,1,2].map(j=>'<th><span id="pfhead'+j+'"></span></th>').join('')+'</tr>';
+  S.items.forEach((it,i)=>{h+='<tr><td class="n">'+(i+1)+'</td><td><span id="pfn'+i+'" class="calcbox" style="display:block;padding:6px 8px;border:1px solid var(--line);border-radius:5px;min-height:32px"></span></td>'
+    +[0,1,2].map(j=>'<td><input type="text" inputmode="decimal" data-path="items.'+i+'.pf.'+j+'"></td>').join('')+'</tr>';});
+  h+='<tr><td class="n"></td><td>Fiyatlar tam mı?</td>'+[0,1,2].map(j=>'<td class="badge"><span id="pftam'+j+'"></span></td>').join('')+'</tr>';
+  h+='<tr class="sum"><td class="n"></td><td>Toplam (KDV hariç)</td>'+[0,1,2].map(j=>'<td id="pftot'+j+'"></td>').join('')+'</tr>';
+  $('#pfaPriceTbl').innerHTML=h;
+}
+function syncPfaUI(){
+  $('#pfaSameChk').checked=S.pfaSame;
+  $('#pfaBlock').hidden=S.pfaSame;
+}
+$('#pfaSameChk').onchange=e=>{S.pfaSame=e.target.checked;persist();syncPfaUI();refresh();};
+const PH={kurum:'Örn. … Anadolu Lisesi Müdürlüğü',mudurAd:'Ad SOYAD',mudurUnvan:'Örn. Okul Müdürü',olurAd:'Ad SOYAD',olurUnvan:'Örn. İlçe Milli Eğitim Müdürü',isAdi:'Örn. … işlerinde kullanılmak üzere … alımı',amac:'Örn. Okul ofisinde kullanılmak',alimTuru:'Mal, Hizmet…',odenek:'Örn. 100000',yaziSayi:'Örn. 12345678-934/',onaySayi:'Örn. 12345678-170.03-…',saat:'10.00'};
+function bindAll(){$$('[data-path]').forEach(el=>{const v=getP(el.dataset.path);el.value=v==null?'':v;if(PH[el.dataset.path])el.placeholder=PH[el.dataset.path];});}
+function labelCells(){$$('table.ed').forEach(t=>{const hs=$$('tr:first-child th',t).map((h,i)=>h.textContent||(t.id==='pfaPriceTbl'&&i>1?(i-1)+'. firma':''));
+  $$('tr:not(:first-child)',t).forEach(tr=>[...tr.children].forEach((td,i)=>{if(!td.classList.contains('n')&&hs[i]!=='Kalem')td.dataset.l=hs[i]||'';}));});}
+function rebuildEditors(){buildItems();buildMembers();buildPrices();buildPfaPrices();labelCells();bindAll();syncPfaUI();refresh();}
+
+document.addEventListener('input',e=>{const el=e.target;if(!el.dataset||!el.dataset.path)return;setP(el.dataset.path,el.value);persist();
+  if(okul&&KEEP.includes(el.dataset.path.split('.')[0])){const ks=el.dataset.path.split('.');let a=okul;ks.slice(0,-1).forEach(k=>a=a[k]);a[ks[ks.length-1]]=el.value;persistOkul();}
+  refresh();});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){S.items.splice(+b.dataset.del,1);persist();rebuildEditors();}
+  const a=e.target.closest('[data-clear]');if(a){S[a.dataset.clear]='';persist();bindAll();refresh();}});
+$('#btnAddItem').onclick=()=>{if(S.items.length<MAXITEM){S.items.push(blankItem());persist();rebuildEditors();}};
+
+function autoHint(id,key,txt,show){const el=$('#'+id);if(!el)return;
+  el.innerHTML=(!S[key]&&show)?'Otomatik: '+esc(txt):(S[key]?'<button type="button" data-clear="'+key+'">Otomatiğe dön</button>':'');}
+function refresh(){
+  const c=calc(),d=dates(),t=talep(),ch=checks();
+  // durum
+  const bad=ch.res.filter(r=>!r.ok);const st=$('#status');st.className='status '+(bad.length?'bad':'ok');
+  st.innerHTML='<span class="chip">'+(bad.length?'UYARI: '+bad.length+' kontrol uyarı veriyor':'Tüm kontroller tamam')+'</span><span style="color:var(--muted);font-size:13px">Kontroller otomatik çalışır; uyarılar yazdırmayı engellemez.</span>'
+    +'<ul>'+ch.res.map(r=>'<li class="'+(r.ok?'':'bad')+'">'+esc(r.n)+': '+esc(r.m)+'</li>').join('')+'</ul>';
+  // eksik alan çerçevesi
+  $$('[data-path]').forEach(el=>el.classList.remove('miss'));ch.miss.forEach(p=>{const el=$('[data-path="'+p+'"]');if(el)el.classList.add('miss');});
+  updateStepTicks(ch.miss);
+  // otomatik ipuçları
+  autoHint('auto_sonTeklif','sonTeklif',fD(d.son,'/','—'),!!d.son);autoHint('auto_piyasa','piyasa',fD(d.piy,'/','—'),!!d.piy);
+  autoHint('auto_onayT','onayT',fD(d.on,'/','—'),!!d.on);autoHint('auto_teslimT','teslimT',fD(d.tes,'/','—'),!!d.tes);
+  autoHint('auto_talepAd','talepAd',t.ad||'—',true);autoHint('auto_talepUnvan','talepUnvan',t.unvan||'—',true);
+  // fiyat tablosu
+  S.items.forEach((it,i)=>{const el=$('#pn'+i);if(el)el.textContent=it.cins.trim()?(it.cins.trim()+(it.ozellik.trim()?' ('+it.ozellik.trim()+')':'')):'(kalem boş)';});
+  [0,1,2].forEach(j=>{const tam=$('#tam'+j),tt=$('#tot'+j);if(tam){tam.textContent=c.full[j]?'Tam':'EKSİK';tam.className=c.full[j]?'tam':'eksik';}if(tt)tt.textContent=fmt(c.tot[j])+' TL';});
+  // piyasa fiyat araştırması tablosu (farklıysa)
+  if(!S.pfaSame){
+    const cp=calc('pf');
+    [0,1,2].forEach(j=>{const h=$('#pfhead'+j),n=S.firms[j]||((j+1)+'. firma');if(h)h.textContent=n;$$('#pfaPriceTbl td:nth-child('+(j+3)+')').forEach(td=>td.dataset.l=n);});
+    S.items.forEach((it,i)=>{const el=$('#pfn'+i);if(el)el.textContent=it.cins.trim()?(it.cins.trim()+(it.ozellik.trim()?' ('+it.ozellik.trim()+')':'')):'(kalem boş)';});
+    [0,1,2].forEach(j=>{const tam=$('#pftam'+j),tt=$('#pftot'+j);if(tam){tam.textContent=cp.full[j]?'Tam':'EKSİK';tam.className=cp.full[j]?'tam':'eksik';}if(tt)tt.textContent=fmt(cp.tot[j])+' TL';});
+  }
+  renderView();
+}
+
+/* ---------- yazdırma ---------- */
+const printCfg={};DOCS.forEach(d=>printCfg[d.k]={on:true,copies:d.copies});
+const PAGES={lzm:1,grv:1,pfa:1,ykl:1,ony:1,dtm:2,ars:1,tsl:1};
+function renderPrintTbl(){
+  let h='<tr><th></th><th>Belge</th><th>Adet</th><th>Sayfa</th></tr>';let tot=0;
+  DOCS.forEach(d=>{const p=printCfg[d.k],pg=p.on?p.copies*PAGES[d.k]:0;tot+=pg;
+    h+='<tr><td><input type="checkbox" data-pc="on" data-k="'+d.k+'"'+(p.on?' checked':'')+' aria-label="'+esc(d.ad)+' yazdır"></td><td>'+esc(d.ad)+' <span style="color:var(--muted);font-size:12px">'+esc(d.kisa)+'</span></td><td><input type="number" min="0" max="20" data-pc="copies" data-k="'+d.k+'" value="'+p.copies+'"></td><td>'+pg+'</td></tr>';});
+  $('#printTbl').innerHTML=h;$('#printTotal').textContent='Toplam '+tot+' sayfa';
+}
+$('#printTbl').addEventListener('change',e=>{const el=e.target;if(!el.dataset.pc)return;const p=printCfg[el.dataset.k];
+  if(el.dataset.pc==='on')p.on=el.checked;else p.copies=Math.max(0,Math.min(20,parseInt(el.value,10)||0));renderPrintTbl();});
+function buildPrint(list){const d=dates();let h='';
+  list.forEach(({k,copies})=>{const doc=DOCS.find(x=>x.k===k);const pages=doc.fn(calc(priceSrc(k)),d).join('');for(let i=0;i<copies;i++)h+=pages;});
+  $('#printArea').innerHTML=h;return h;}
+function doPrint(list){if(!list.some(x=>x.copies>0))return;buildPrint(list);setTimeout(()=>window.print(),30);}
+/* Yazdırma alanı burada temizlenmez: telefonlarda afterprint erken tetiklenip boş sayfa bastırabilir. Ekranda zaten gizlidir. */
+$('#btnPrintGo').onclick=()=>doPrint(DOCS.filter(d=>printCfg[d.k].on).map(d=>({k:d.k,copies:printCfg[d.k].copies})));
+$('#btnPrintAll').onclick=()=>{tab='yazdir';show();};
+$('#btnPrintOne').onclick=()=>doPrint([{k:tab,copies:printCfg[tab].copies}]);
+
+/* ---------- kayıt / açma ---------- */
+$('#btnSave').onclick=()=>{try{const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='Doğrudan Temin '+(S.isAdi.trim().slice(0,40).replace(/[^\p{L}\p{N} ._-]/gu,'')||'kayıt')+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}catch(e){}};
+$('#btnLoad').onclick=()=>$('#fileIn').click();
+$('#fileIn').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||!Array.isArray(o.items))throw 0;S=normalize(o);persist();rebuildEditors();tab='giris';home();show();}catch(x){alert('Bu dosya açılamadı. "Dosyaya kaydet" ile oluşturulmuş bir .json dosyası seçin.');}};r.readAsText(f);e.target.value='';};
+$('#btnSample').onclick=()=>{S=sample();persist();rebuildEditors();home();};
+function arm(btn,label,fn){let on=0;btn.onclick=()=>{if(!on){on=1;btn.classList.add('armed');btn.textContent='Emin misiniz? Tekrar tıklayın';
+  setTimeout(()=>{on=0;btn.classList.remove('armed');btn.textContent=label;},4000);return;}
+  on=0;btn.classList.remove('armed');btn.textContent=label;fn();};}
+arm($('#btnNew'),'Yeni alım',()=>{S=newJob();persist();rebuildEditors();tab='giris';home();show();});
+arm($('#btnWipe'),'Hepsini sil',()=>{S=fresh();okul=null;persistOkul();persist();rebuildEditors();tab='giris';home();show();});
+
+/* ---------- başlat ---------- */
+buildTabs();buildStepper();rebuildEditors();home();show();
+window.__app={buildPrint,DOCS,calc,checks,get S(){return S;}};
+/* ---------- kurulabilir uygulama (yalnızca web adresinden açılınca) ---------- */
+if(location.protocol==='https:'||location.hostname==='localhost'){
+  [['manifest','manifest.webmanifest'],['icon','icon-192.png'],['apple-touch-icon','icon-192.png']].forEach(([rel,href])=>{const l=document.createElement('link');l.rel=rel;l.href=href;document.head.appendChild(l);});
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
